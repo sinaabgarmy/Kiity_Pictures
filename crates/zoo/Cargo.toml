@@ -1,0 +1,11 @@
+[package]
+name = "seedlab-zoo"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+seedlab-core = { workspace = true }
+
+[dev-dependencies]
+seedlab-derive = { workspace = true }
+hex = { workspace = true }
