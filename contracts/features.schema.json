@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "seedlab/contracts/features.schema.json",
+  "title": "seedlab features contract v0.1.0",
+  "description": "Feature vector consumed by the ONNX heads in Rust (crates/search/src/predict.rs, pending) and produced by seedlab_ml.features. The feature ORDER is part of the contract: model_card.json FeatureSpec must match this schema exactly.",
+  "type": "object",
+  "required": ["trace_id", "features"],
+  "properties": {
+    "trace_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "Join key back to the trace batch — (spec_hash, env_hash, window) identity, never a row index."
+    },
+    "features": {
+      "type": "array",
+      "items": { "type": "number" },
+      "description": "Ordered feature vector. v0.1 vocabulary (draft, keep stable until first training run): byte_histogram(32) over raw, entropy_bits, run_length_max, repeat_block_16b_rate, keyspace_bits_forward, invert_gain_bits. Feature definitions live in python/seedlab_ml/features/{trace_stats,env,ast,fuse}.py."
+    },
+    "feature_spec_sha256": {
+      "type": "string",
+      "description": "Hash of the feature-order definition that produced this vector; the model card must record the same value."
+    }
+  },
+  "additionalProperties": false
+}

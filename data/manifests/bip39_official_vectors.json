@@ -1,0 +1,13 @@
+{
+  "name": "bip39-official-vectors",
+  "url": "https://raw.githubusercontent.com/trezor/python-mnemonic/master/vectors.json",
+  "sha256": null,
+  "sha256_note": "fill after vendoring a frozen copy; the vendored file is crates/derive/tests/vectors/bip39_vectors.json",
+  "retrieval_date": "2026-12-04",
+  "license": "MIT (trezor python-mnemonic)",
+  "spec_hash": null,
+  "contract_version": "0.1.0",
+  "provenance": "wild",
+  "rows": 24,
+  "notes": "24 english rows; seeds correspond to passphrase 'TREZOR' for every row (verified independently against PBKDF2). Used by cargo test -p seedlab-derive."
+}

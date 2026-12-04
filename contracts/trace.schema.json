@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "seedlab/contracts/trace.schema.json",
+  "title": "seedlab trace contract v0.1.0",
+  "description": "Canonical column schema of a trace batch. Rust writes keyspace_bits_forward and raw; Python NEVER overwrites them. Join key is (spec_hash, env_hash, window_tag), never a row index.",
+  "type": "object",
+  "required": ["trace_id", "spec_hash", "env_hash", "window_tag", "raw", "keyspace_bits_forward"],
+  "properties": {
+    "trace_id": {
+      "type": "string",
+      "description": "BLAKE3(raw || spec_hash || env_hash || window_tag), hex. Writer: Rust.",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "spec_hash": {
+      "type": "string",
+      "description": "BLAKE3 of the canonical Spec JSON. Writer: Rust.",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "env_hash": {
+      "type": "string",
+      "description": "BLAKE3 of canonical Env JSON (BTreeMap-sorted). Writer: Rust.",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "window_tag": {
+      "type": "string",
+      "description": "Instant | Stream(n). Writer: Rust.",
+      "examples": ["instant", "stream:1000"]
+    },
+    "raw": {
+      "type": "string",
+      "contentEncoding": "base16",
+      "description": "Raw generator output (entropy bytes). Sensitive: zeroized on drop. Writer: Rust. NEVER printed to stdout without --confirm-own-key."
+    },
+    "keyspace_bits_forward": {
+      "type": "number",
+      "description": "log2 of the unknown keyspace from Generator::keyspace_bits(). Writer: Rust ONLY."
+    },
+    "invert_gain_bits": {
+      "type": "number",
+      "description": "bits saved by Generator::invert(). Writer: Rust ONLY.",
+      "default": 0.0
+    },
+    "label_cost_bits": {
+      "type": "number",
+      "description": "TRUE unknown keyspace after all search advantages. Writer: Python ONLY (labels/cost_model.label_cost_bits)."
+    },
+    "family": {
+      "enum": ["F1", "F2", "F3", "F4"]
+    },
+    "observed": {
+      "type": "boolean",
+      "description": "true = replayed from a published disclosure; false = synthesized. Never mix observed/synthesized in one training split."
+    }
+  },
+  "additionalProperties": false
+}
