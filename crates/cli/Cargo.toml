@@ -1,0 +1,16 @@
+[package]
+name = "seedlab-cli"
+version.workspace = true
+edition.workspace = true
+
+[[bin]]
+name = "seedlab"
+path = "src/main.rs"
+
+[dependencies]
+seedlab-core = { workspace = true }
+seedlab-zoo = { workspace = true }
+seedlab-search = { workspace = true }
+seedlab-derive = { workspace = true }
+serde_json = { workspace = true }
+blake3 = { workspace = true }

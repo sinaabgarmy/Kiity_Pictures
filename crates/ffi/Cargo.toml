@@ -1,0 +1,18 @@
+[package]
+name = "seedlab-ffi"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+
+# PyO3 is optional: plain `cargo build/test` compiles without a Python
+# interpreter; `maturin develop` (or cargo build --features extension-module)
+# builds the seedlab._native extension.
+pyo3 = { version = "0.22", features = ["extension-module", "abi3-py311"], optional = true }
+arrow = { version = "53", optional = true }
+serde_json = { workspace = true, optional = true }
+seedlab-core = { workspace = true, optional = true }
+seedlab-zoo = { workspace = true, optional = true }
+
+[features]
+extension-module = ["dep:pyo3", "dep:arrow", "dep:serde_json", "dep:seedlab-core", "dep:seedlab-zoo"]
