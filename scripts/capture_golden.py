@@ -7,17 +7,19 @@ The SCIENTIFIC capture — running a real pinned libbitcoin-explorer 3.2.0 build
 inside a container with a faked clock — is documented in ci/capture_golden.sh.
 Until that runs, fixtures produced here are marked provenance=independent.
 
-Usage (from the repo root):
-  python3 -I scripts/capture_golden.py <clock_seed>            # JSON summary to stdout
-  python3 -I scripts/capture_golden.py <clock_seed> --write    # also write golden bin
+Usage:
+  python3 -I capture_golden.py <clock_seed>            # JSON summary to stdout
+  python3 -I capture_golden.py <clock_seed> --write    # also write golden bin
 """
 import hashlib
-import importlib.util
 import json
 import pathlib
 import sys
 
-_SCRIPTS = pathlib.Path(__file__).resolve().parent
+import importlib.util
+
+
+SCRIPTS = pathlib.Path(__file__).resolve().parent
 
 
 def load(name, path):
@@ -27,9 +29,9 @@ def load(name, path):
     return mod
 
 
-replay = load('replay_bx_seed', str(_SCRIPTS / 'replay_bx_seed.py'))
+replay = load('replay_bx_seed', SCRIPTS / 'replay_bx_seed.py')
 
-CONTRACT_VERSION = (_SCRIPTS.parents[1] / 'contracts' / 'CONTRACT_VERSION').read_text()
+CONTRACT_VERSION = (pathlib.Path(__file__).parents[1] / 'contracts' / 'CONTRACT_VERSION').read_text()
 
 
 def main() -> None:
@@ -53,10 +55,9 @@ def main() -> None:
             "raw_sha256": hashlib.sha256(raw).hexdigest(),
         }
     if write:
-        out = _SCRIPTS.parents[1] / 'contracts' / 'golden' / f'bx_seed_{seed}.bin'
-        out.parent.mkdir(parents=True, exist_ok=True)
+        out = pathlib.Path(__file__).parents[1] / 'contracts' / 'golden' / f'bx_seed_{seed}.bin'
         out.write_bytes(raw)
-        summary["golden_file"] = str(out.relative_to(out.parents[2]))
+        summary["golden_file"] = str(out.relative_to(out.parents[3]))
         summary["provenance"] = "independent-implementation (real-bx capture pending)"
     print(json.dumps(summary))
 

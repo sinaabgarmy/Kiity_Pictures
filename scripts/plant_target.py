@@ -4,17 +4,17 @@ vulnerable bx seed stream (independent Python impl), build the BIP39 mnemonic,
 derive the BIP44 P2PKH address (independent secp256k1 + base58check from
 crosscheck_derive.py). Run with -I.
 
-Usage (from the repo root):
-  python3 -I scripts/plant_target.py <clock_seed> <english_wordlist.txt> [path]
+Usage: plant_target.py <clock_seed> <wordlist> [path]
 Prints: mnemonic, address
 """
-import hashlib
-import importlib.util
-import pathlib
 import sys
+import pathlib
+import hashlib
 
-_SCRIPTS = pathlib.Path(__file__).resolve().parent
+SCRIPTS = pathlib.Path(__file__).resolve().parent
 
+# Import the two independent implementations as modules (not running them).
+import importlib.util
 
 def load(name, path):
     spec = importlib.util.spec_from_file_location(name, path)
@@ -22,10 +22,8 @@ def load(name, path):
     spec.loader.exec_module(mod)
     return mod
 
-
-# Import the two independent implementations as modules (not running them).
-replay = load('replay_bx_seed', str(_SCRIPTS / 'replay_bx_seed.py'))
-cc = load('crosscheck', str(_SCRIPTS / 'crosscheck_derive.py'))
+replay = load('replay_bx_seed', SCRIPTS / 'replay_bx_seed.py')
+cc = load('crosscheck', SCRIPTS / 'crosscheck_derive.py')
 
 seed = int(sys.argv[1])
 wordlist = [w.strip() for w in open(sys.argv[2]) if w.strip()]
@@ -42,7 +40,6 @@ def to_mnemonic(entropy):
     allbits = bits + h[:cs_len]
     words = [wordlist[int(allbits[i * 11:(i + 1) * 11], 2)] for i in range(len(allbits) // 11)]
     return ' '.join(words)
-
 
 mnemonic = to_mnemonic(entropy)
 addr, key = cc.derive_address(mnemonic, '', path)
