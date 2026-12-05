@@ -26,16 +26,15 @@ fn main() {
 fn usage() {
     eprintln!(
         "seedlab — weak-seed workbench (research tool; see README)\n\n\
-SUBCOMMANDS\
-  replay  --spec <zoo-id> --env '<json>' [--n <count>]\
-          Deterministically replay a generation event; prints trace ids and\
-          blake3 of raw output only — raw bytes never leave the process.\
-\n\
-  test    --spec <zoo-id> --env '<json with unix_time_range:[a,b]>'\
-          --budget 60s --target <address> [--path m/44'/0'/0'/0/0]\
-          [--passphrase <s>] [--audit-log <file>] [--format json|text]\
-          [--confirm-own-key]\
-          Budgeted enumeration over the clock-seed range. On Recovered the\
+SUBCOMMANDS\n\
+  replay  --spec <zoo-id> --env '<json>' [--n <count>]\n\
+          Deterministically replay a generation event; prints trace ids and\n\
+          blake3 of raw output only — raw bytes never leave the process.\n\n\
+  test    --spec <zoo-id> --env '<json with unix_time_range:[a,b]>'\n\
+          --budget 60s --target <address> [--path m/44'/0'/0'/0/0]\n\
+          [--passphrase <s>] [--audit-log <file>] [--format json|text]\n\
+          [--confirm-own-key]\n\
+          Budgeted enumeration over the clock-seed range. On Recovered the\n\
           mnemonic is printed ONLY with --confirm-own-key (for keys you own).\n"
     );
 }
