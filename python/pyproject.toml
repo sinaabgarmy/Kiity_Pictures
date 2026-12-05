@@ -1,0 +1,12 @@
+[project]
+name = "seedlab-ml"
+version = "0.1.0"
+description = "Python side of seedlab: features, labels, training heads, export"
+requires-python = ">=3.11"
+dependencies = ["pyarrow>=14", "polars>=1.0", "pytest>=8"]
+
+[project.optional-dependencies]
+torch = ["torch>=2.2", "onnx>=1.16"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -1,0 +1,6 @@
+target/
+data/traces/
+data/models/
+__pycache__/
+*.pyc
+runs/
