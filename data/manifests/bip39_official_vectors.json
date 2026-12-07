@@ -1,8 +1,8 @@
 {
   "name": "bip39-official-vectors",
   "url": "https://raw.githubusercontent.com/trezor/python-mnemonic/master/vectors.json",
-  "sha256": null,
-  "sha256_note": "fill after vendoring a frozen copy; the vendored file is crates/derive/tests/vectors/bip39_vectors.json",
+  "sha256": "07d002b835ec2f802efc9764e2995fac983a72aa5f9f51677e0420dc1d0745d4",
+  "sha256_note": "sha256 of the vendored english-rows copy at crates/derive/tests/vectors/bip39_vectors.json",
   "retrieval_date": "2026-12-04",
   "license": "MIT (trezor python-mnemonic)",
   "spec_hash": null,
