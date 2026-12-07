@@ -5,6 +5,8 @@
 //! it is only catchable by the official vectors in `tests/vectors/`, never by
 //! inspection. If any vector test fails, do not proceed to `seedlab-zoo`.
 
+pub mod generate;
+
 use bitcoin::bip32::{DerivationPath, Xpriv};
 use bitcoin::{Address, AddressType, Network};
 use seedlab_core::traits::DerivedKey;
@@ -39,13 +41,27 @@ pub fn derive(xprv: &Xprv, path: &str) -> Result<Xprv, DeriveError> {
 /// Extended private key alias so callers do not need the `bitcoin` crate.
 pub type Xprv = Xpriv;
 
+/// Compressed public key of an extended private key (shared by the address
+/// helpers; signing-only context suffices — no verification needed here).
+fn compressed_pk(k: &Xprv) -> Result<bitcoin::CompressedPublicKey, DeriveError> {
+    let secp = secp_ctx();
+    let pk = bitcoin::secp256k1::PublicKey::from_secret_key(&secp, &k.private_key);
+    Ok(bitcoin::CompressedPublicKey(pk))
+}
+
 /// P2PKH mainnet address from an extended private key.
 pub fn to_p2pkh(k: &Xprv) -> Result<Address, DeriveError> {
-    let secp = secp_ctx();
-    let pk =
-        bitcoin::secp256k1::PublicKey::from_secret_key(&secp, &k.private_key);
-    let compressed = bitcoin::CompressedPublicKey(pk);
-    Ok(Address::p2pkh(compressed, Network::Bitcoin))
+    Ok(Address::p2pkh(compressed_pk(k)?, Network::Bitcoin))
+}
+
+/// P2SH-P2WPKH mainnet address (BIP49, the `3...` nested-segwit form).
+pub fn to_p2sh_p2wpkh(k: &Xprv) -> Result<Address, DeriveError> {
+    Ok(Address::p2shwpkh(&compressed_pk(k)?, Network::Bitcoin))
+}
+
+/// P2WPKH mainnet bech32 address (BIP84, the `bc1q...` native-segwit form).
+pub fn to_p2wpkh(k: &Xprv) -> Result<Address, DeriveError> {
+    Ok(Address::p2wpkh(&compressed_pk(k)?, Network::Bitcoin))
 }
 
 /// Convenience: mnemonic → (xprv at path, address), the shape the search loop
@@ -79,6 +95,8 @@ pub enum DeriveError {
     Secp(#[from] bitcoin::secp256k1::Error),
     #[error("no address type support for {0:?}")]
     AddressType(AddressType),
+    #[error("invalid BIP39 mnemonic (wordlist or checksum mismatch)")]
+    InvalidMnemonic,
 }
 
 fn secp_ctx() -> bitcoin::secp256k1::Secp256k1<bitcoin::secp256k1::SignOnly> {
@@ -174,5 +192,26 @@ mod tests {
         // secp256k1 + base58check, zero shared code with this crate).
         let (_k, addr) = mnemonic_to_address(BIP39_12W, "", "m/44'/0'/0'/0/0").unwrap();
         assert_eq!(addr, "1LqBGSKuX5yYUonjxT5qGfpUsXKYYWeabA");
+    }
+
+    /// BIP49 (P2SH-P2WPKH) and BIP84 (P2WPKH bech32) — the other two columns
+    /// iancoleman/bip39 displays — cross-checked against
+    /// scripts/crosscheck_addr_types.py (pure-Python secp256k1 + base58check
+    /// + bech32, zero shared code). The BIP84 value is additionally the
+    /// published BIP84 spec example address.
+    #[test]
+    fn bip49_bip84_addresses_match_independent_python_derivation() {
+        let seed = mnemonic_to_seed(BIP39_12W, "");
+        let master = master_key(&seed);
+        let k49 = derive(&master, "m/49'/0'/0'/0/0").unwrap();
+        assert_eq!(
+            to_p2sh_p2wpkh(&k49).unwrap().to_string(),
+            "37VucYSaXLCAsxYyAPfbSi9eh4iEcbShgf"
+        );
+        let k84 = derive(&master, "m/84'/0'/0'/0/0").unwrap();
+        assert_eq!(
+            to_p2wpkh(&k84).unwrap().to_string(),
+            "bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu"
+        );
     }
 }

@@ -14,6 +14,7 @@ fn main() {
     match args.first().map(String::as_str) {
         Some("replay") => cmd_replay(&args[1..]),
         Some("test") => cmd_test(&args[1..]),
+        Some("generate") => cmd_generate(&args[1..]),
         Some("--help") | Some("-h") | Some("help") | None => usage(),
         Some(other) => {
             eprintln!("unknown subcommand: {other}");
@@ -25,17 +26,28 @@ fn main() {
 
 fn usage() {
     eprintln!(
-        "seedlab — weak-seed workbench (research tool; see README)\n\n\
+        "seedlab — weak-seed workbench (research tool; see README)\n
+\
 SUBCOMMANDS\n\
   replay  --spec <zoo-id> --env '<json>' [--n <count>]\n\
           Deterministically replay a generation event; prints trace ids and\n\
-          blake3 of raw output only — raw bytes never leave the process.\n\n\
+          blake3 of raw output only — raw bytes never leave the process.\n
+\
   test    --spec <zoo-id> --env '<json with unix_time_range:[a,b]>'\n\
           --budget 60s --target <address> [--path m/44'/0'/0'/0/0]\n\
           [--passphrase <s>] [--audit-log <file>] [--format json|text]\n\
           [--confirm-own-key]\n\
           Budgeted enumeration over the clock-seed range. On Recovered the\n\
-          mnemonic is printed ONLY with --confirm-own-key (for keys you own).\n"
+          mnemonic is printed ONLY with --confirm-own-key (for keys you own).\n
+\
+  generate --words 12 [--index 0] [--count 1] [--passphrase <s>]\n\
+          [--confirm-own-key]\n\
+          Control baseline (iancoleman/bip39-style): entropy from the OS\n\
+          CSPRNG (getrandom(2)) -> valid BIP39 mnemonic -> the BIP44/BIP49/\n\
+          BIP84 address table. Addresses are public and print by default;\n\
+          the mnemonic itself is printed ONLY with --confirm-own-key.\n\
+          --words must be 12|15|18|21|24; --count is capped at 100 —\n\
+          generation is for keys you own, not for lists.\n"
     );
 }
 
@@ -116,6 +128,73 @@ fn cmd_replay(args: &[String]) {
 
 fn blake3_hex(b: &[u8]) -> String {
     blake3::hash(b).to_hex().to_string()
+}
+
+fn cmd_generate(args: &[String]) {
+    let o = parse_args(args);
+    let words: usize = o
+        .flags
+        .get("words")
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(12);
+    let wc = match seedlab_derive::generate::WordCount::from_usize(words) {
+        Some(wc) => wc,
+        None => {
+            eprintln!("REFUSED: --words must be one of 12 15 18 21 24 (BIP39)");
+            std::process::exit(2);
+        }
+    };
+    let index: u32 = o
+        .flags
+        .get("index")
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(0);
+    let count: u32 = o
+        .flags
+        .get("count")
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(1);
+    if count == 0 || count > 100 {
+        eprintln!(
+            "REFUSED: --count must be 1..=100. Generation is for keys you own, \
+             not for lists — that is the zoo's job to study, not ours to enable."
+        );
+        std::process::exit(2);
+    }
+    let passphrase = o.flags.get("passphrase").cloned().unwrap_or_default();
+    let show_mnemonic = o.flags.get("confirm-own-key").map(|v| v.as_str()) == Some("true");
+    if show_mnemonic {
+        eprintln!(
+            "WARNING: --confirm-own-key given; printing mnemonics for keys you \
+             assert you own. seedlab keeps no copy — store offline immediately."
+        );
+    }
+
+    for _ in 0..count {
+        let mnemonic =
+            seedlab_derive::generate::generate_mnemonic(wc).expect("OS CSPRNG entropy");
+        let rows = seedlab_derive::generate::address_rows(&mnemonic, &passphrase, index)
+            .expect("a generated mnemonic always derives");
+        let mut out = serde_json::json!({
+            "generator": "f0.secure.os_csprng",
+            "word_count": wc.words(),
+            "keyspace_bits": wc.keyspace_bits(),
+            "index": index,
+            "addresses": rows
+                .iter()
+                .map(|r| serde_json::json!({
+                    "purpose": r.purpose,
+                    "path": r.path,
+                    "address": r.address,
+                }))
+                .collect::<Vec<_>>(),
+        });
+        if show_mnemonic {
+            // The ONLY path where mnemonic material reaches stdout.
+            out["mnemonic"] = serde_json::json!(mnemonic);
+        }
+        println!("{out}");
+    }
 }
 
 fn cmd_test(args: &[String]) {
